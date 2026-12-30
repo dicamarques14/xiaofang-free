@@ -59,7 +59,7 @@ released() {
       ( CONF=$CONF sh $XF/setup-ap.sh now </dev/null >/dev/null 2>&1 & ) ;;
     reset) # the light needs up to 1.5 s to show it: let go before 17 s, nothing happens
       [ $e -ge 170 ] || { log "let go between 15 and 17 s, nothing done"; return; }
-      log "reset"; reset ;;
+      log "reset"; zone reset; reset; zone '' ;;   # red until restart.sh switches the light off
   esac
 }
 

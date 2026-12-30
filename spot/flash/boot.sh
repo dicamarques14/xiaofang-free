@@ -28,6 +28,9 @@ run() {
   ( sh $XF/mcu.sh </dev/null >/dev/null 2>&1 & )   # first of all: the microcontroller resets a camera that stays silent
   ( sleep 180; rm -f $XF/tries; sync; say "flash: start confirmed" ) &
 
+  # green light off: a restart may leave it on. ir-led.sh takes over after the wait for a card
+  { [ -d /sys/class/gpio/gpio6 ] || echo 6 > /sys/class/gpio/export; echo out > /sys/class/gpio/gpio6/direction; } 2>/dev/null
+
   # a card is mounted about 8 s after power on; its own snx_autorun.sh then sets $RUN/booted. With no card in the slot
   # 5 s are enough (this starts at about 10.6 s); with one, wait all 25 s: it is the way to repair a bad install
   # klogd must be up too: a card start that ran while it was starting crashed the kernel once

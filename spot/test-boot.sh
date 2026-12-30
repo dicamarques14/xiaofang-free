@@ -10,11 +10,11 @@ now() { local u x; read -r u x < /proc/uptime; echo "${u/./}"; }   # hundredths 
 mk() { # mk CASE CONFIG: its own folder; no card, video drivers loaded, udhcpc returns at once
   local d=$w/$1 c; mkdir -p "$d"/{bin,etc,run}
   sed -e "s#^export PATH=.*#export PATH=$d/bin:/usr/bin:/bin#" -e "s#^XF=.*#XF=$d/etc#" -e "s#^RUN=.*#RUN=$d/run#" -e "s#> */dev/console#>> $d/console#" \
-    -e "s#/proc/partitions#$d/partitions#g" -e "s#/proc/net/dev#$d/netdev#g" -e "s#/dev/video2#$d/video2#g" -e "s#/dev/snd/pcmC0D0c#$d/pcm#g" -e "s#/etc/resolv.conf#$d/resolv#g" \
+    -e "s#/proc/partitions#$d/partitions#g" -e "s#/proc/net/dev#$d/netdev#g" -e "s#/dev/video2#$d/video2#g" -e "s#/sys/class/gpio#$d/gpio#g" -e "s#/dev/snd/pcmC0D0c#$d/pcm#g" -e "s#/etc/resolv.conf#$d/resolv#g" \
     -e "s#/var/run/#$d/#g" "$here/flash/boot.sh" > "$d/boot.sh"
   if sed -e 's/#.*//' -e "s#$d##g" "$d/boot.sh" | grep -oE '/(etc|dev|proc|var|tmp|sys|media)/[a-z0-9/]*' | grep -vxE '/dev/null|/proc/uptime'; then echo "FAIL  path not redirected"; exit 1; fi
   printf "$2" > "$d/etc/config.txt"; : > "$d/calls"; : > "$d/console"; : > "$d/mcu"; echo old > "$d/resolv"
-  echo "31 0 768 mtdblock0" > "$d/partitions"; echo "wlan0: 0" > "$d/netdev"; echo "ar0130 1 0" > "$d/modules"; : > "$d/video2"; : > "$d/pcm"; echo 99 > "$d/klogd"
+  echo "31 0 768 mtdblock0" > "$d/partitions"; echo "wlan0: 0" > "$d/netdev"; echo "ar0130 1 0" > "$d/modules"; : > "$d/video2"; : > "$d/pcm"; mkdir "$d/gpio"; echo 99 > "$d/klogd"
   for c in wpa_supplicant udhcpc route hostname sync ifconfig; do
     printf '#!/bin/bash\nread -r u x < /proc/uptime; echo "$u %s $*" >> "%s/calls"\n' $c "$d" > "$d/bin/$c"; done
   echo '[ $# = 1 ] && echo "  inet addr:192.0.2.7  Bcast:x"; exit 0' >> "$d/bin/ifconfig"
@@ -74,6 +74,7 @@ for n in $(seq 330); do # until every case has ended its start
 done
 sleep 0.5
 
+c() { [ "$(<"$w/nocard/gpio/export")" = 6 ]; }; t nocard "green light off at the start" c
 c() { between nocard 'start all' 5 7 && order nocard 'start lights' wpa_supplicant 'udhcpc -i' 'start all' 'services started' 'address 192.0.2.7'; }; t nocard "no card: services after 5 s, in order, then the address" c
 c() { exact nocard "udhcpc -i wlan0 -b -t 5 -T 2 -A 3 -p $w/nocard/udhcpc.pid -x hostname:cam1" && exact hang "udhcpc -i wlan0 -b -t 5 -T 2 -A 3 -p $w/hang/udhcpc.pid"; }; t nocard "udhcpc options, with and without a name" c
 c() { local x; for x in nocard takeover latecard dead late never noaudio noklogd nowifi manual hang; do between $x mcu 0 1 || return 1; done; }; t nocard "microcontroller first in every case" c

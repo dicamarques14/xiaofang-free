@@ -1,7 +1,8 @@
 # Reset button
 
 State on 2026-12-30: **on the camera since 14:27.** Pin confirmed (GPIO 2, 0 = pressed). Holding it about 8 s opened the setup
-network. The 15 to 17 s gap was installed about 14:33. The reset itself has only been simulated.
+network. The 15 to 17 s gap was installed about 14:33. The reset was tried about 14:42: two
+chimes, the setup network opened by itself, and the camera joined the Wi-Fi chosen there.
 
 ## What the stock app does (read from `iSC3S`, firmware 2.4.9.6)
 
