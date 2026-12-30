@@ -1,0 +1,20 @@
+# programs: built by build-*.sh, or taken from a xiaofang-free release
+card/xiaofang/bin/
+card/config.txt
+card/wifi.txt
+card/xiaofang/config.txt
+card/xiaofang/ssh/
+card/xiaofang/tls/
+card/xiaofang/sessions
+card/xiaofang/boot.log
+card/endereco.txt
+card/recordings/
+logs/
+dist/
+# made by install.sh and make-card.sh; rcS.stock comes from your own camera
+flash/spot-flash.tar
+flash/card-update/
+flash/check.txt
+flash/rcS
+flash/rcS.stock
+private/
