@@ -13,7 +13,7 @@ mkdir -p "$w/xiaofang/bin/spot"
 [ -x "$src/bin/spot/mcu" ] || { echo "no bin/spot/mcu: the camera would restart every 5 minutes. Run build-mcu.sh first"; exit 1; }
 cp "$src/bin/spot/video" "$src/bin/spot/mcu" "$w/xiaofang/bin/spot/"; cp "$src/bin/dropbearmulti" "$src/bin/settz" "$w/xiaofang/bin/"
 [ -f "$src/bin/spot/play" ] && cp "$src/bin/spot/play" "$w/xiaofang/bin/spot/" || echo "no bin/spot/play: the speaker stays silent (build-play.sh)"
-cp "$src"/{start,restart,mcu,md,rec,ir-led,sound,setup-ap}.sh "$src/osd-font.bin" "$here/boot.sh" "$w/xiaofang/"; cp -r "$src/www" "$w/xiaofang/"
+cp "$src"/{start,restart,mcu,md,rec,ir-led,sound,setup-ap,button}.sh "$src/osd-font.bin" "$here/boot.sh" "$w/xiaofang/"; cp -r "$src/www" "$w/xiaofang/"
 cp "$here/on-camera.sh" "$w/"
 # The stock boot script is not ours to publish. The first install takes it from the camera; ours is that one plus three lines.
 stock=$(sed -n 's/^STOCK=\([0-9a-f]*\).*/\1/p' "$here/on-camera.sh")

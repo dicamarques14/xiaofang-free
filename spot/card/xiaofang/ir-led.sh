@@ -5,6 +5,7 @@
 #              auto: red blinking while starting, green blinking while connecting, green when connected,
 #                    red when something failed (no Wi-Fi set, or 1 minute without connecting),
 #                    red and green in turns while the setup network is open
+#   The reset button (button.sh) comes before all of them while it is held, through $RUN/button: ap or reset.
 # Pins as in the stock app: 11 = IR LEDs and IR-cut filter together (1 = night), 6 = green, gpio_led 3 = red.
 # Auto goes by the light sensor when the microcontroller tells it (/tmp/xf/light, from bin/spot/mcu: day or night).
 # Without that, or when it says day but the picture is dark, it goes by the image: in the dark the chip raises its
@@ -93,7 +94,10 @@ while :; do
   if [ "$want" != "$ir_now" ]; then ir $want; ir_now=$want; fi
 
   tick=$(( (tick + 1) % 4 ))   # blink: on 1.5 s, off 0.5 s
+  hold=; read hold 2>/dev/null < $RUN/button; [ -z "$hold" ] || led_mode=hold-$hold   # settings reads led_mode again in the next loop
   case $led_mode in
+    hold-ap) if [ $tick -lt 2 ]; then l=red; else l=green; fi ;;
+    hold-*) if [ $((tick % 2)) = 0 ]; then l=red; else l=off; fi ;;   # half a second on, half off
     green|blue) l=green ;;
     red|orange) l=red ;;
     off) l=off ;;

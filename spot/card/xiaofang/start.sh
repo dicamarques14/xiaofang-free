@@ -1,5 +1,5 @@
 #!/bin/sh
-# xiaofang-free services. Usage: start.sh all | video | image | osd | clock | lights | motion | rec | ssh | setupap | web [port]
+# xiaofang-free services. Usage: start.sh all | video | image | osd | clock | lights | motion | rec | ssh | setupap | button | web [port]
 # The system clock runs in local time: the chip draws it on the video as is and has no time zone setting.
 XF=$(cd "$(dirname "$0")" && pwd)
 CONF=$XF/config.txt
@@ -12,6 +12,7 @@ get() { # the shell's own read: each sed, tr or head costs about 60 ms on this c
 }
 log() { echo "$(TZ=UTC0 date '+%Y-%m-%d %H:%M:%S') $*" >> $RUN/log; }
 stop() { p=$(pidof "$1"); [ -n "$p" ] || return 0; kill $p; sleep 1; }   # waits only when it was running
+[ -f $CONF.reset ] && CONF=$CONF sh $XF/button.sh finish   # a reset with the button, cut off by the power: before anything reads the settings
 px=$(get PROXY); [ -n "$px" ] && { case $px in http*) ;; *) px=http://$px ;; esac; export http_proxy=$px https_proxy=$px; }
 
 # iSmartAlarm Spot: its AR0130 sensor runs at 1280x720 and needs bin/spot/video, built from spot/src/video.c
@@ -124,6 +125,11 @@ setupap() { # setup-ap.sh opens the camera's own network when there is no Wi-Fi 
   ( CONF=$CONF sh $XF/setup-ap.sh watch </dev/null >/dev/null 2>&1 & )
 }
 
+button() { # button.sh watches the reset button
+  for p in $(ps | grep '[b]utton.sh watch' | sed 's/^ *\([0-9]*\).*/\1/'); do kill $p; done
+  ( CONF=$CONF sh $XF/button.sh watch </dev/null >/dev/null 2>&1 & )
+}
+
 web() { # boa from the stock firmware with our page, only on 127.0.0.1:8080; tlsd serves it as HTTPS (443) and, when the owner chose no HTTPS, as it is (80).
   # This boa only reads /tmp/boa.conf, so ours replaces the stock one.
   port=${1:-8080}
@@ -145,8 +151,8 @@ web() { # boa from the stock firmware with our page, only on 127.0.0.1:8080; tls
 }
 
 case "$1" in
-  all) clock; image; osd; lights; web; video; ssh; motion; rec; setupap ;;   # the page before the picture
-  video|image|osd|clock|lights|motion|rec|ssh|setupap) $1 ;;
+  all) clock; image; osd; lights; web; video; ssh; motion; rec; setupap; button ;;   # the page before the picture
+  video|image|osd|clock|lights|motion|rec|ssh|setupap|button) $1 ;;
   web) web "$2" ;;
-  *) echo "usage: start.sh all | video | image | osd | clock | lights | motion | rec | ssh | setupap | web [port]"; exit 2 ;;
+  *) echo "usage: start.sh all | video | image | osd | clock | lights | motion | rec | ssh | setupap | button | web [port]"; exit 2 ;;
 esac

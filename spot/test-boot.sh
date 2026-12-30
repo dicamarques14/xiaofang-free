@@ -62,9 +62,9 @@ t() { local c=$1 name=$2; shift 2; count=$((count + 1)); if "$@"; then echo "ok 
 mkdir -p "$w/svc/bin" "$w/svc/run"; : > "$w/svc/calls"; : > "$w/svc/console"
 sed "s#^RUN=.*#RUN=$w/svc/run#" "$here/card/xiaofang/start.sh" > "$w/svc/start.sh"; : > "$w/svc/config.txt"
 printf '#!/bin/bash\ncat "%s/svc/pid" 2>/dev/null\n' "$w" > "$w/svc/bin/pidof"; printf '#!/bin/bash\n' > "$w/svc/bin/lsmod"; chmod +x "$w"/svc/bin/*
-awk -v o="$w/svc/calls" '/^case "\$1" in/ { split("clock image osd lights web video ssh motion rec setupap", f); for (i in f) print f[i] "() { echo " f[i] " >> " o "; }" } { print }' "$w/svc/start.sh" > "$w/svc/order.sh"
+awk -v o="$w/svc/calls" '/^case "\$1" in/ { split("clock image osd lights web video ssh motion rec setupap button", f); for (i in f) print f[i] "() { echo " f[i] " >> " o "; }" } { print }' "$w/svc/start.sh" > "$w/svc/order.sh"
 svc() { local a; a=$(now); PATH=$w/svc/bin:$PATH bash --posix "$w/svc/start.sh" $1 >/dev/null 2>&1; took=$(($(now) - a)); }   # no password set: it stops after the stop step
-c() { bash --posix "$w/svc/order.sh" all && [ "$(tr '\n' ' ' < "$w/svc/calls")" = "clock image osd lights web video ssh motion rec setupap " ]; }; t svc "start.sh all: page, then video, then SSH, setup network last" c
+c() { bash --posix "$w/svc/order.sh" all && [ "$(tr '\n' ' ' < "$w/svc/calls")" = "clock image osd lights web video ssh motion rec setupap button " ]; }; t svc "start.sh all: page, then video, then SSH, setup network and button last" c
 c() { svc video; [ $took -lt 80 ] && svc ssh && [ $took -lt 80 ]; }; t svc "start.sh: no wait when nothing was running" c
 c() { local p; sleep 300 & p=$!; disown $p; echo $p > "$w/svc/pid"; svc video; [ $took -ge 100 ] && ! kill -0 $p 2>/dev/null; }; t svc "start.sh: stops a running program and waits 1 s" c
 

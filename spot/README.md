@@ -22,11 +22,13 @@ XiaoFang or Wyze firmware on a Spot: the images examined have no driver for its 
 - `setup-ap.sh`: open network `spot-setup` to choose the Wi-Fi at `http://192.168.4.1`. It opens from the page, or by itself
   when no Wi-Fi is set or none is joined in 3.5 minutes. **What is typed there travels unencrypted**, and while the camera has
   no user, the first person to open the page creates it.
+- Reset button: hold 5 to 15 s to open the setup network, 17 to 30 s to erase the settings. See [BUTTON.md](BUTTON.md).
 - Night vision follows the light sensor, and the image when the sensor gives no report.
 - From flash the page is plain HTTP: there is no room for the HTTPS program.
 
 | GPIO | Use |
 |---|---|
+| 2 | reset button, 0 = pressed |
 | 3 / 6 | red / green light |
 | 5 | speaker amplifier |
 | 10 | motion sensor (PIR), 1 = motion |
@@ -57,7 +59,7 @@ After three starts in a row shorter than 3 minutes the camera runs the stock app
 
 ## Tests on the PC
 
-`test-boot.sh`, `test-setup-ap.sh`, `test-night.sh`, `flash/test-install.sh`, `flash/test-update.sh`. `build-mcu.sh` runs
+`test-boot.sh`, `test-setup-ap.sh`, `test-night.sh`, `test-button-sim.sh`, `flash/test-install.sh`, `flash/test-update.sh`. `build-mcu.sh` runs
 `test-mcu.py`. `flash/test-install.sh` needs the stock boot script read by `install.sh`.
 
 ## Known gaps
@@ -65,7 +67,8 @@ After three starts in a row shorter than 3 minutes the camera runs the stock app
 - Sometimes the Wi-Fi chip does not start at power on, mostly with a serial adapter connected. Unplug the camera and the
   adapter for 30 seconds, then start without the adapter.
 - Choosing a Wi-Fi through the setup network, and its opening by itself, were only simulated.
-- The faster start was measured once: address 33 s after a restart.
+- Erasing the settings with the button was only simulated. Opening the setup network with it was tried on the camera.
+- Address about 33 s after a restart. A start from power off was not measured.
 - The date on the video is off. HTTPS works only from the card.
 - The toolchain's time functions fail silently on this kernel. Use the workarounds in `mcu.c` and `video.c`.
 
