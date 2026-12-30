@@ -3,10 +3,10 @@
 Local software for the iSmartAlarm Spot: video over RTSP, its own settings page, night vision, motion and sound, without the
 cloud. It is xiaofang-free 1.4.7 adapted to this camera, a close relative of the first XiaoFang.
 
-**[Download the card package](https://github.com/dicamarques14/xiaofang-free/releases/tag/spot-1.4.7-4)** (`xiaofang-free-1.4.7-spot4.zip`)
+**[Download the card package](https://github.com/dicamarques14/xiaofang-free/releases/tag/spot-1.4.7-5)** (`xiaofang-free-1.4.7-spot5.zip`)
 
-**Tried on one camera only, with stock firmware 2.4.9.6. This exact card package has not been started on a stock camera
-yet: earlier versions of it were.**
+**Tried on one camera only, with stock firmware 2.4.9.6. This exact card package has not been started on a camera
+yet, only simulated on a PC: earlier versions of it were.**
 
 ## First time, from a camera as it came
 
@@ -65,7 +65,7 @@ The software can also live in the camera's own memory. This needs a Linux comput
    ```
    git clone -b ismartalarm-spot https://github.com/dicamarques14/xiaofang-free.git
    cd xiaofang-free/spot
-   unzip -o PATH/TO/xiaofang-free-1.4.7-spot4.zip -d card
+   unzip -o PATH/TO/xiaofang-free-1.4.7-spot5.zip -d card
    ```
 
 3. `bash flash/check.sh ADDRESS`, then `bash flash/install.sh ADDRESS`. Only `/etc` is written. The first run reads the stock boot

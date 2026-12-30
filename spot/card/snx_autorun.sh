@@ -69,7 +69,9 @@ boot() {
   fi
 
   say "stock apps stopped"
-  ( sh $XF/mcu.sh </dev/null >/dev/null 2>&1 & )   # must start within 45 s of stopping the stock app
+  # must start within 45 s of stopping the stock app. With our software also in flash, boot.sh has already started it:
+  # two of them would take each other's answers
+  ps | grep -q '[m]cu\.sh' || ( sh $XF/mcu.sh </dev/null >/dev/null 2>&1 & )
 
   # 3. Wi-Fi client
   ssid=$(get WIFI_SSID); pass=$(get WIFI_PASS); name=$(get HOSTNAME)
