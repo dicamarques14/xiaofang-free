@@ -4,7 +4,8 @@
 #   LED_MODE = auto | green | red | off    (blue and orange, from the XiaoFang, mean green and red)
 #              auto: red blinking while starting, green blinking while connecting, green when connected,
 #                    red when something failed (no Wi-Fi set, or 1 minute without connecting),
-#                    red and green in turns while the setup network is open
+#                    red and green in turns while the setup network is open, 1 s each,
+#                    and 4 times faster when the Wi-Fi chip is missing (no wlan0): it needs a start from power off
 #   The reset button (button.sh) comes before all of them while it is held, through $RUN/button: ap or reset.
 # Pins as in the stock app: 11 = IR LEDs and IR-cut filter together (1 = night), 6 = green, gpio_led 3 = red.
 # Auto goes by the light sensor when the microcontroller tells it (/tmp/xf/light, from bin/spot/mcu: day or night).
@@ -17,6 +18,7 @@ CONF=${CONF:-$(cd "$(dirname "$0")" && pwd)/config.txt}
 G=${XF_TEST_GPIO:-/sys/class/gpio}
 ISP=${XF_TEST_ISP:-/proc/isp}
 RUN=${XF_TEST_RUN:-/tmp/xf}; mkdir -p $RUN
+NETDEV=${XF_TEST_NETDEV:-/proc/net/dev}
 CR=$(printf '\r')
 log() { echo "$(TZ=UTC0 date '+%Y-%m-%d %H:%M:%S') $*" >> $RUN/log; }
 
@@ -40,6 +42,7 @@ led() { # led green | red | off: the other colour goes off first
     *)     echo 0 > $G/gpio6/value; gpio_led -n 3 -m 1 -v 0 ;;
   esac >/dev/null
 }
+chip() { while read -r n; do case $n in wlan0:*) return 0 ;; esac; done < $NETDEV; return 1; }   # the driver is loaded before our start
 # a fixed address is set before Wi-Fi joins: also require the access point
 online() { iwconfig wlan0 2>/dev/null | grep -q 'Access Point: [0-9A-Fa-f][0-9A-Fa-f]:' && ifconfig wlan0 2>/dev/null | grep -q 'inet addr' && route -n | grep -q '^0\.0\.0\.0'; }
 
@@ -87,7 +90,7 @@ for p in 11 6; do pin_out $p; done
 GAIN_NIGHT=${GAIN_NIGHT:+$((GAIN_NIGHT))}; GAIN_DAY=${GAIN_DAY:+$((GAIN_DAY))}   # the chip writes 0x..
 settings; ir_now=; led_now=; led off
 same=0; since=0; wait=20; tried=; from=; byimage=
-tick=0; loops=0; trying=0; up=; addr=
+tick=0; loops=0; trying=0; up=; addr=; gone=0
 while :; do
   settings
   case $ir_mode in on) want=night ;; off) want=day ;; *) auto ;; esac
@@ -101,8 +104,10 @@ while :; do
     green|blue) l=green ;;
     red|orange) l=red ;;
     off) l=off ;;
-    *) [ $tick = 1 ] && { up=; [ -d $RUN/ap ] || { online && up=1; }; }   # every 2 s: it starts five programs
-       if [ -d $RUN/ap ]; then if [ $tick -lt 2 ]; then l=red; else l=green; fi   # setup-ap.sh: the camera's own network
+    *) if [ $tick = 1 ]; then if chip; then gone=0; else gone=$((gone + 1)); fi; fi
+       [ $tick = 1 ] && [ $gone = 0 ] && { up=; [ -d $RUN/ap ] || { online && up=1; }; }   # every 2 s: it starts five programs
+       if [ $gone -ge 2 ]; then l=nochip; up=   # missing for 2 s, before the rest: setup-ap.sh also waits for the chip
+       elif [ -d $RUN/ap ]; then if [ $tick -lt 2 ]; then l=red; else l=green; fi   # setup-ap.sh: the camera's own network
        elif [ -n "$up" ]; then l=green; trying=0
          if [ $((loops % 20)) = 0 ]; then   # the address on the card, to find the page; never in flash
            case $CONF in /etc/*) ;; *) a=$(ifconfig wlan0 | sed -n 's/.*inet addr:\([0-9.]*\).*/\1/p')
@@ -113,6 +118,12 @@ while :; do
        else l=red-blink; fi ;;
   esac
   case $l in *-blink) if [ $tick != 0 ]; then want_led=${l%-blink}; else want_led=off; fi ;; *) want_led=$l ;; esac
+  if [ $l = nochip ]; then
+    echo nochip > $RUN/led; loops=$((loops + 1))
+    led red; usleep 250000 2>/dev/null || sleep 1
+    led green; led_now=green; usleep 250000 2>/dev/null || sleep 1
+    continue
+  fi
   # only on a change: gpio_led flickers the light when told the same thing again
   if [ "$want_led" != "$led_now" ]; then led $want_led; led_now=$want_led; fi
   echo ${l%-blink} > $RUN/led

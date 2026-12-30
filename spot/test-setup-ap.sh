@@ -134,5 +134,14 @@ fake usleep <<<'cat "$W/run/led" >> "$W/lights"; [ "$(wc -l < "$W/lights")" -ge 
 c() { CONF=$w/xf/config.txt XF_TEST_GPIO=$w/gpio XF_TEST_ISP=$w/isp PATH=$w/bin:$PATH timeout 10 bash --posix "$here/card/xiaofang/ir-led.sh" >/dev/null 2>&1
   [ "$(tr '\n' ' ' < "$w/lights")" = "red green green red red green green red red green green red " ]; }; t "status light: red and green in turns" c 2>/dev/null
 
+# the Wi-Fi chip is missing: fast red and green, also while setup-ap.sh waits for it; back to normal when it is there
+nochip() { # nochip INTERFACES: the lights that are on at each pause
+  fresh 40 9000 "$S"; echo "$1" > "$w/netdev"; mkdir -p "$w/run/ap" "$w/gpio/gpio11" "$w/gpio/gpio6" "$w/isp/filter" "$w/isp/ae"; echo 40 > "$w/isp/ae/gain"; : > "$w/red"; rm -f "$w/lights"
+  fake gpio_led <<<'echo "$6" > "$W/red"'
+  fake usleep <<<'echo "$1 $(cat "$W/red")$(cat "$W/gpio/gpio6/value")" >> "$W/lights"; n=$(wc -l < "$W/lights"); [ $n = 20 ] && echo "wlan0: 0" > "$W/netdev"; [ $n -ge 32 ] && kill $PPID; exit 0'
+  CONF=$w/xf/config.txt XF_TEST_GPIO=$w/gpio XF_TEST_ISP=$w/isp PATH=$w/bin:$PATH timeout 10 bash --posix "$here/card/xiaofang/ir-led.sh" >/dev/null 2>&1; }
+c() { nochip 'lo: 0'; [ "$(sed -n 9,14p "$w/lights" | tr '\n' ' ')" = "250000 10 250000 01 250000 10 250000 01 250000 10 250000 01 " ] && [ "$(sed -n 28,32p "$w/lights" | grep -c 250000)" = 0 ]; }; t "Wi-Fi chip missing: fast red and green, normal again when it appears" c 2>/dev/null
+c() { nochip 'wlan0: 0'; ! grep -q 250000 "$w/lights"; }; t "Wi-Fi chip there: never the fast light" c 2>/dev/null
+
 [ $bad = 0 ] && echo "PASS: $count checks" || echo "FAILED"
 exit $bad

@@ -35,7 +35,8 @@ XiaoFang or Wyze firmware on a Spot: the images examined have no driver for its 
 | 11 | IR LEDs and IR-cut filter together, 1 = night |
 
 Light: steady green = connected, blinking green = connecting, blinking red = starting, steady red = no Wi-Fi, red and green
-in turn = setup network open.
+in turn, 1 s each = setup network open, the same but very fast = the Wi-Fi chip did not start: unplug the camera for
+30 seconds.
 
 ## Build
 
@@ -67,6 +68,7 @@ After three starts in a row shorter than 3 minutes the camera runs the stock app
 - Sometimes the Wi-Fi chip does not start at power on, mostly with a serial adapter connected. Unplug the camera and the
   adapter for 30 seconds, then start without the adapter.
 - Choosing a Wi-Fi through the setup network, and its opening by itself, were only simulated.
+- The fast light for a missing Wi-Fi chip was only simulated.
 - Erasing the settings with the button was only simulated. Opening the setup network with it was tried on the camera.
 - Address about 33 s after a restart. A start from power off was not measured.
 - The date on the video is off. HTTPS works only from the card.
